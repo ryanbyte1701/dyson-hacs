@@ -37,6 +37,7 @@ from libdyson import (
     get_device as _libdyson_get_device,
 )
 from libdyson.cloud import DysonAccount, DysonAccountCN
+from libdyson.cloud import account as _libdyson_account
 from libdyson.discovery import DysonDiscovery
 from libdyson.dyson_device import DysonDevice
 from libdyson.exceptions import (
@@ -49,6 +50,13 @@ from libdyson.exceptions import (
 _LOGGER = logging.getLogger(__name__)
 
 ENVIRONMENTAL_DATA_UPDATE_INTERVAL = timedelta(seconds=30)
+
+# Since October 2026, Cloudflare in front of the MyDyson API rate limits
+# (HTTP 429) requests sent with libdyson-neon 1.6.0's "android client"
+# User-Agent, which breaks MyDyson login. Send the Dyson app's own
+# User-Agent instead until libdyson-neon releases the fix
+# (libdyson-wg/libdyson-neon#41).
+_libdyson_account.DYSON_API_HEADERS["User-Agent"] = "okhttp/4.12.0"
 
 # Device types not yet in libdyson-neon, mapped to compatible device classes.
 _UNSUPPORTED_DEVICE_TYPE_MAP = {
