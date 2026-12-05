@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Security hardening
+
+- Setup forms mask the Wi-Fi password, the MyDyson password and the
+  manually entered device credential, and no longer echo them back when
+  a step is shown again after an error.
+- The manually entered serial and the optional host are validated. A
+  serial with MQTT wildcards or a host that is not an IP address or
+  hostname is rejected before any connection is attempted.
+- The connection test during setup now runs off the event loop and is
+  closed afterwards. It used to freeze Home Assistant for up to 30
+  seconds on an unreachable address, and left a second MQTT session open
+  (which kept re-sending the device credential) until the next restart.
+- A malformed MQTT message can no longer end the device connection and
+  leave entities on stale state.
+- `set_angle` only accepts 5 to 355 degrees.
+- GitHub Actions are pinned to commit SHAs, run with a read-only token,
+  and are kept current by Dependabot.
+
 ## 1.9.0
 
 Brings in the remaining upstream pull requests that work with the

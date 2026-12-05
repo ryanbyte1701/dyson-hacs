@@ -39,8 +39,8 @@ SERVICE_SET_ANGLE = "set_angle"
 SERVICE_SET_TIMER = "set_timer"
 
 SET_ANGLE_SCHEMA = {
-    vol.Required(ATTR_ANGLE_LOW): cv.positive_int,
-    vol.Required(ATTR_ANGLE_HIGH): cv.positive_int,
+    vol.Required(ATTR_ANGLE_LOW): vol.All(vol.Coerce(int), vol.Range(min=5, max=355)),
+    vol.Required(ATTR_ANGLE_HIGH): vol.All(vol.Coerce(int), vol.Range(min=5, max=355)),
 }
 
 SET_TIMER_SCHEMA = {
