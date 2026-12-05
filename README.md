@@ -2,7 +2,7 @@
 
 This is a Home Assistant custom integration for Wi-Fi connected Dyson devices. It replaces the Dyson Local and Dyson Cloud integrations by shenxn, which are no longer maintained.
 
-> **About this fork:** [libdyson-wg/ha-dyson](https://github.com/libdyson-wg/ha-dyson) is no longer actively maintained. This repository continues it, collecting bug fixes and Home Assistant compatibility updates (many contributed as pull requests upstream; see [CHANGELOG.md](CHANGELOG.md) for credits). It uses the same `dyson_local` domain, so it replaces the upstream integration in place: remove the upstream repository from HACS, add this one as a custom repository, and your existing devices keep working.
+> **About this fork:** [libdyson-wg/ha-dyson](https://github.com/libdyson-wg/ha-dyson) is no longer actively maintained. This repository continues it, collecting bug fixes and Home Assistant compatibility updates (many contributed as pull requests upstream; see [CHANGELOG.md](CHANGELOG.md) for credits). It uses the same `dyson_local` domain, so it replaces the upstream integration in place: remove the upstream repository from Marketplace (or HACS), add this one as a custom repository, and your existing devices keep working.
 
 [![GitHub (Pre-)Release Date](https://img.shields.io/github/release-date-pre/ryanbyte1701/dyson-hacs)](https://github.com/ryanbyte1701/dyson-hacs/releases/)
 [![Latest Release](https://badgen.net/github/release/ryanbyte1701/dyson-hacs)](https://github.com/ryanbyte1701/dyson-hacs/releases/)
@@ -25,7 +25,22 @@ Dyson fans run an MQTT Broker which this integration connects to as a client. Th
 
 ## Installation
 
+> **HACS is now Marketplace.** Since Home Assistant 2026.11, HACS is built into Home Assistant as **Marketplace** (Settings > Marketplace), and you no longer need to install HACS separately. Custom repositories like this one are added the same way as before.
+
+### Home Assistant 2026.11 and newer (Marketplace)
+
+1. Go to **Settings > Marketplace**.
+2. Select **Add from link** in the upper-right corner.
+3. Enter `ryanbyte1701/dyson-hacs` (or `https://github.com/ryanbyte1701/dyson-hacs`) and select **Add**. If asked for a type, choose **Integration**.
+4. Install **Dyson**, then restart Home Assistant.
+
+### Older Home Assistant versions (HACS)
+
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ryanbyte1701&repository=dyson-hacs&category=integration)
+
+In HACS, open the menu, choose **Custom repositories**, add `https://github.com/ryanbyte1701/dyson-hacs` with the type **Integration**, then install **Dyson**.
+
+### Manual
 
 You can also install manually by copying the `custom_components` from this repository into your Home Assistant installation.
 
@@ -75,6 +90,10 @@ You can also set up a MyDyson account first so that you don't need to manually g
 
 Note: When setting up your MyDyson account, please make sure you check your email/spam for the verification code from Dyson.
 
+### HushJet Purifier Compact (HJ10): enter the IP address
+
+The HushJet needs its IP address to finish setup. When you set it up (from your MyDyson account or manually), enter the device's **IP address** in the host field. You can find the IP address in your router's list of connected devices. Give the HushJet a reserved (static) IP address in your router so the address doesn't change later.
+
 ### Setup manually
 
 If you want to manually set up a Dyson device, you need to get credentials first. You can use [opendyson](https://github.com/libdyson-wg/opendyson) to connect to the Dyson API and fetch the required device credentials, then use those credentials in the manual setup for your device on Home Assistant.
@@ -83,7 +102,7 @@ If you want to manually set up a Dyson device, you need to get credentials first
 
 ### I got "not a valid add-on repository" when I try to add this repo
 
-This is a **custom integration** not a **custom add-on**. You need to install [HACS](https://hacs.xyz/) and add this repo there.
+This is a **custom integration** not a **custom add-on**. Add this repo under **Settings > Marketplace** (Home Assistant 2026.11 and newer) or in [HACS](https://hacs.xyz/) on older versions. See [Installation](#installation).
 
 ### How do I migrate from [shenxn/ha-dyson](https://github.com/shenxn/ha-dyson)?
 
