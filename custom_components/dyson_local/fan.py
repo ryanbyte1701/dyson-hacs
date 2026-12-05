@@ -42,7 +42,7 @@ SET_ANGLE_SCHEMA = {
 }
 
 SET_TIMER_SCHEMA = {
-    vol.Required(ATTR_TIMER): cv.positive_int,
+    vol.Required(ATTR_TIMER): vol.All(vol.Coerce(int), vol.Range(min=0, max=540)),
 }
 
 PRESET_MODE_AUTO = "Auto"
@@ -51,6 +51,16 @@ PRESET_MODE_NORMAL = "Normal"
 SUPPORTED_PRESET_MODES = [PRESET_MODE_AUTO, PRESET_MODE_NORMAL]
 
 SPEED_RANGE = (1, 10)
+
+# Angle limits enforced by libdyson for angle-capable fans.
+MIN_OSCILLATION_ANGLE = 5
+MAX_OSCILLATION_ANGLE = 355
+MIN_OSCILLATION_SWEEP = 30
+
+# Used when oscillation is turned on but the stored range would not sweep
+# (e.g. both angles equal after pointing the fan at a fixed position).
+DEFAULT_OSCILLATION_ANGLE_LOW = 135
+DEFAULT_OSCILLATION_ANGLE_HIGH = 225
 
 COMMON_FEATURES = (
     FanEntityFeature.OSCILLATE
@@ -179,10 +189,30 @@ class DysonFanEntity(DysonEntity, FanEntity):
         return self._device.turn_off()
 
     def oscillate(self, oscillating: bool) -> None:
-        """Turn on/of oscillation."""
+        """Turn on/off oscillation."""
         _LOGGER.debug("Turn oscillation %s for device %s", oscillating, self.name)
         if oscillating:
-            self._device.enable_oscillation()
+            angle_low = getattr(self._device, "oscillation_angle_low", None)
+            angle_high = getattr(self._device, "oscillation_angle_high", None)
+            if angle_low is None or angle_high is None:
+                # Models without angle control (e.g. Pure Cool Link)
+                self._device.enable_oscillation()
+                return
+            if not (
+                MIN_OSCILLATION_ANGLE <= angle_low <= MAX_OSCILLATION_ANGLE
+                and MIN_OSCILLATION_ANGLE <= angle_high <= MAX_OSCILLATION_ANGLE
+                and angle_high - angle_low >= MIN_OSCILLATION_SWEEP
+            ):
+                _LOGGER.debug(
+                    "Stored oscillation range %s-%s does not sweep; using %s-%s",
+                    angle_low,
+                    angle_high,
+                    DEFAULT_OSCILLATION_ANGLE_LOW,
+                    DEFAULT_OSCILLATION_ANGLE_HIGH,
+                )
+                angle_low = DEFAULT_OSCILLATION_ANGLE_LOW
+                angle_high = DEFAULT_OSCILLATION_ANGLE_HIGH
+            self._device.enable_oscillation(angle_low, angle_high)
         else:
             self._device.disable_oscillation()
 

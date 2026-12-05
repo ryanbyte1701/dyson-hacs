@@ -34,6 +34,7 @@ from libdyson.const import (
     DEVICE_TYPE_PURE_HOT_COOL,
     DEVICE_TYPE_PURIFIER_HOT_COOL_E,
     DEVICE_TYPE_PURIFIER_HOT_COOL_K,
+    DEVICE_TYPE_PURIFIER_HOT_COOL_M,
     DEVICE_TYPE_PURE_HOT_COOL_LINK,
     DEVICE_TYPE_PURE_HUMIDIFY_COOL,
     DEVICE_TYPE_PURIFIER_HUMIDIFY_COOL_E,
@@ -123,7 +124,7 @@ CLOUD_PRODUCT_TYPE_TO_DEVICE_TYPE = {
     # Variant combinations for Hot+Cool series
     "527K": DEVICE_TYPE_PURIFIER_HOT_COOL_K,
     "527E": DEVICE_TYPE_PURIFIER_HOT_COOL_E,
-    "527M": DEVICE_TYPE_PURIFIER_HOT_COOL_K,  # HP series doesn't have M variant, map to K
+    "527M": DEVICE_TYPE_PURIFIER_HOT_COOL_M,
     
     # Pure Humidify+Cool models
     "PH01": DEVICE_TYPE_PURE_HUMIDIFY_COOL,
@@ -149,11 +150,14 @@ CLOUD_PRODUCT_TYPE_TO_DEVICE_TYPE = {
 # Note: We use the mapping function from device_info.py instead of duplicating it here
 # to ensure consistent behavior and proper variant handling
 
+# Product types whose MQTT topic prefix depends on the variant suffix.
+VARIANT_BASE_PRODUCT_TYPES = ("438", "527", "358")
+
+
 class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Dyson local config flow."""
 
     VERSION = 1
-    CONNECTION_CLASS = config_entries.CONN_CLASS_LOCAL_PUSH
 
     def __init__(self):
         """Initialize the config flow."""
@@ -408,12 +412,38 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    @staticmethod
+    def _resolve_device_type(device_info: DysonDeviceInfo) -> Optional[str]:
+        """Resolve the device type used for the MQTT topic prefix.
+
+        libdyson-neon 1.6.0's get_device_type() collapses variant product
+        types the cloud reports directly (e.g. "438K", "527M") to the base
+        type ("438", "527"). Those devices only answer on their
+        variant-prefixed MQTT topic, so setup fails. Resolve variant types
+        with this integration's own table, and fall back to the library
+        (which can also derive the variant from the firmware version).
+        """
+        product_type = device_info.product_type
+        variant = (getattr(device_info, "variant", None) or "").strip().upper()
+
+        if product_type in VARIANT_BASE_PRODUCT_TYPES and variant:
+            combined = product_type + variant
+            if combined in CLOUD_PRODUCT_TYPE_TO_DEVICE_TYPE:
+                return CLOUD_PRODUCT_TYPE_TO_DEVICE_TYPE[combined]
+
+        if (
+            product_type not in VARIANT_BASE_PRODUCT_TYPES
+            and product_type in CLOUD_PRODUCT_TYPE_TO_DEVICE_TYPE
+        ):
+            return CLOUD_PRODUCT_TYPE_TO_DEVICE_TYPE[product_type]
+
+        return device_info.get_device_type()
+
     async def async_step_host(self, info: Optional[dict] = None):
         """Handle step to set host."""
         errors = {}
         if info is not None:
-            # Use the device info's built-in mapping method which handles variants properly
-            device_type = self._device_info.get_device_type()
+            device_type = self._resolve_device_type(self._device_info)
             
             _LOGGER.debug("Cloud ProductType: %s, variant: %s, Mapped to: %s", 
                          self._device_info.product_type, getattr(self._device_info, 'variant', None), device_type)
