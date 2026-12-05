@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.9.0
+
+Brings in the remaining upstream pull requests that work with the
+current libdyson-neon release (1.6.0), plus two library fixes applied in
+the integration because no new library release exists.
+
+### New devices
+
+- Dyson HushJet Purifier Compact (HJ10): fan control, night mode,
+  PM 2.5/PM 10 and filter life. By @mike-nott (upstream #321), tested on
+  a real unit by the author.
+- Dyson Cool CF1 desk fan: fan control with oscillation, night mode,
+  auto mode and sleep timer. Ported from libdyson-neon #38 by Marcus
+  Renheim, verified on a real CF1 by the author.
+
+### New controls
+
+- Sleep Timer number (0 turns it off), plus Auto Mode and Oscillation
+  switches, so these can be used from dashboards without services.
+  By @kedube (upstream #341)
+- The fan icon now follows the power state and preset (off, auto,
+  normal). The preset values are still "Auto" and "Normal", so
+  automations keep working. Based on @bergmo1's upstream #319.
+
+### Fixes
+
+- MyDyson account login uses the Dyson app's User-Agent. Since October
+  2026 the API rate limits (HTTP 429) the one libdyson-neon 1.6.0 sends.
+  From libdyson-neon #41 by Mirco Stege.
+
+### Not included yet
+
+- Filter replacement and water tank binary sensors (upstream #332), and
+  the Hot+Cool oscillation mode and target entities (upstream #341). Both
+  need libdyson-neon changes that are not in any release.
+
 ## 1.8.0
 
 First release of this maintained fork of
