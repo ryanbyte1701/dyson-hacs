@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.9.1
+
+Hardening release from a security review of the integration, its
+dependencies and the CI workflows. The review found no critical or high
+severity issue. No new features, and no change for setups that already
+work.
 
 ### Security hardening
 
