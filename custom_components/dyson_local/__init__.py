@@ -66,11 +66,38 @@ _UNSUPPORTED_DEVICE_TYPE_MAP = {
 }
 
 
+def _guard_message_handler(device):
+    """Stop a malformed MQTT message from killing the device connection.
+
+    libdyson-neon 1.6.0 parses every incoming payload with no error handling.
+    paho-mqtt re-raises an exception from on_message, which ends its network
+    thread, so one bad message (not UTF-8, not JSON, missing keys) from the
+    device or from anything impersonating it would leave the entities stuck
+    on stale state until the entry is reloaded. connect() reads
+    device._on_message when it wires up the client, so shadowing it on the
+    instance is enough.
+    """
+    original = device._on_message
+
+    def _safe_on_message(client, userdata, msg):
+        try:
+            original(client, userdata, msg)
+        except Exception:  # pylint: disable=broad-except
+            _LOGGER.debug(
+                "Ignoring malformed MQTT message from device %s",
+                device.serial,
+                exc_info=True,
+            )
+
+    device._on_message = _safe_on_message
+    return device
+
+
 def get_device(serial: str, credential: str, device_type: str):
     """Create a DysonDevice, with fallback for types not yet in libdyson-neon."""
     device = _libdyson_get_device(serial, credential, device_type)
     if device is not None:
-        return device
+        return _guard_message_handler(device)
     cls = _UNSUPPORTED_DEVICE_TYPE_MAP.get(device_type)
     if cls is not None:
         _LOGGER.info(
@@ -78,7 +105,7 @@ def get_device(serial: str, credential: str, device_type: str):
             device_type,
             cls.__name__,
         )
-        return cls(serial, credential, device_type)
+        return _guard_message_handler(cls(serial, credential, device_type))
     return None
 
 PLATFORMS = ["camera"]

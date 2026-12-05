@@ -1,6 +1,8 @@
 """Config flow for Dyson integration."""
 
+import ipaddress
 import logging
+import re
 import threading
 from typing import Optional
 
@@ -49,6 +51,11 @@ from homeassistant import config_entries
 from homeassistant.components.zeroconf import async_get_instance
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_EMAIL, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from . import get_device
 from .const import CONF_CREDENTIAL, CONF_DEVICE_TYPE, CONF_SERIAL, DEVICE_TYPE_COOL_CF1, DEVICE_TYPE_HUSHJET, DOMAIN
@@ -56,6 +63,33 @@ from .const import CONF_CREDENTIAL, CONF_DEVICE_TYPE, CONF_SERIAL, DEVICE_TYPE_C
 from .cloud.const import CONF_REGION, CONF_AUTH
 
 _LOGGER = logging.getLogger(__name__)
+
+# Secrets are entered through masked fields and are never echoed back as
+# form defaults when a step is shown again after an error.
+PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+
+# The serial becomes part of the MQTT topic and the host is handed straight
+# to the MQTT client, so neither may carry MQTT wildcards ("+", "#"), topic
+# separators or anything else outside what a real serial or host contains.
+_SERIAL_RE = re.compile(r"^[0-9A-Za-z-]{1,64}$")
+_HOSTNAME_RE = re.compile(
+    r"^(?=.{1,253}$)[0-9A-Za-z]([0-9A-Za-z-]{0,61}[0-9A-Za-z])?"
+    r"(\.[0-9A-Za-z]([0-9A-Za-z-]{0,61}[0-9A-Za-z])?)*\.?$"
+)
+
+
+def is_valid_serial(serial: str) -> bool:
+    """Return whether the serial is safe to use in an MQTT topic."""
+    return bool(_SERIAL_RE.fullmatch(serial))
+
+
+def is_valid_host(host: str) -> bool:
+    """Return whether the host is an IP address or a plain hostname."""
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return bool(_HOSTNAME_RE.fullmatch(host))
+    return True
 
 # Extend upstream names with device types handled locally.
 DEVICE_TYPE_NAMES = {
@@ -221,6 +255,8 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
                 except InvalidAuth:
                     errors["base"] = "invalid_auth"
+                except InvalidHost:
+                    errors["base"] = "invalid_host"
                 except CannotConnect:
                     errors["base"] = "cannot_connect"
                 except CannotFind:
@@ -237,9 +273,7 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_SSID, default=info.get(CONF_SSID, "")): str,
-                    vol.Required(
-                        CONF_PASSWORD, default=info.get(CONF_PASSWORD, "")
-                    ): str,
+                    vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
                     vol.Optional(CONF_HOST, default=info.get(CONF_HOST, "")): str,
                 }
             ),
@@ -320,7 +354,7 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="email_otp",
             data_schema=vol.Schema({
-                vol.Required(CONF_PASSWORD): str,
+                vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
                 vol.Required(CONF_OTP): str,
             }),
             errors=errors,
@@ -382,8 +416,10 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_manual(self, info: Optional[dict] = None):
         """Handle step to setup manually."""
         errors = {}
-        if info is not None:
-            serial = info[CONF_SERIAL]
+        if info is not None and not is_valid_serial(info[CONF_SERIAL].strip()):
+            errors["base"] = "invalid_serial"
+        elif info is not None:
+            serial = info[CONF_SERIAL].strip()
             for entry in self._async_current_entries():
                 if entry.unique_id == serial:
                     return self.async_abort(reason="already_configured")
@@ -402,6 +438,8 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
             except InvalidAuth:
                 errors["base"] = "invalid_auth"
+            except InvalidHost:
+                errors["base"] = "invalid_host"
             except CannotConnect:
                 errors["base"] = "cannot_connect"
             except CannotFind:
@@ -418,9 +456,7 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_SERIAL, default=info.get(CONF_SERIAL, "")): str,
-                    vol.Required(
-                        CONF_CREDENTIAL, default=info.get(CONF_CREDENTIAL, "")
-                    ): str,
+                    vol.Required(CONF_CREDENTIAL): PASSWORD_SELECTOR,
                     vol.Required(
                         CONF_DEVICE_TYPE, default=info.get(CONF_DEVICE_TYPE, "")
                     ): vol.In(DEVICE_TYPE_NAMES),
@@ -478,6 +514,8 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         info.get(CONF_NAME),
                         info.get(CONF_HOST),
                     )
+                except InvalidHost:
+                    errors["base"] = "invalid_host"
                 except CannotConnect:
                     errors["base"] = "cannot_connect"
                 except CannotFind:
@@ -533,6 +571,8 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         host: Optional[str] = None,
     ) -> Optional[str]:
         """Try connect and return config entry data."""
+        if host:
+            host = host.strip()
         await self._async_try_connect(serial, credential, device_type, host)
         return {
             CONF_SERIAL: serial,
@@ -550,6 +590,11 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         host: Optional[str] = None,
     ) -> None:
         """Try connect."""
+        host = (host or "").strip() or None
+        if host is not None and not is_valid_host(host):
+            _LOGGER.error("Rejected invalid host for device serial=%s", serial)
+            raise InvalidHost
+
         _LOGGER.debug("Attempting to connect to device: serial=%s, device_type=%s, host=%s", 
                      serial, device_type, host)
         
@@ -587,7 +632,7 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             succeed = await self.hass.async_add_executor_job(
                 discovered.wait, DISCOVERY_TIMEOUT
             )
-            discovery.stop_discovery()
+            await self.hass.async_add_executor_job(discovery.stop_discovery)
             if not succeed:
                 _LOGGER.error("Discovery timed out for device serial=%s, device_type=%s. "
                              "Expected service type: %s", serial, device_type, expected_service_type)
@@ -597,8 +642,10 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         # Try connect to the device
         _LOGGER.debug("Attempting MQTT connection to device at %s", host)
+        # connect() blocks for up to the library timeout, so it must not run
+        # on the event loop.
         try:
-            device.connect(host)
+            await self.hass.async_add_executor_job(device.connect, host)
             _LOGGER.debug("Successfully connected to device via MQTT")
         except DysonInvalidCredential:
             _LOGGER.error("Invalid credentials for device serial=%s", serial)
@@ -618,6 +665,14 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             
             raise CannotConnect
 
+        # This was only a test connection. Close it so the credential is not
+        # re-sent by a forgotten client that keeps reconnecting, and so it
+        # does not use up one of the device's few MQTT sessions.
+        try:
+            await self.hass.async_add_executor_job(device.disconnect)
+        except Exception:  # pylint: disable=broad-except
+            _LOGGER.debug("Failed to close the test connection", exc_info=True)
+
 
 class CannotConnect(HomeAssistantError):
     """Represents connection failure."""
@@ -625,6 +680,10 @@ class CannotConnect(HomeAssistantError):
 
 class CannotFind(HomeAssistantError):
     """Represents discovery failure."""
+
+
+class InvalidHost(HomeAssistantError):
+    """Represents a host that is not an IP address or hostname."""
 
 
 class InvalidAuth(HomeAssistantError):
