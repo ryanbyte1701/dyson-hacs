@@ -1,12 +1,14 @@
 # Home Assistant Integration for Wi-Fi Connected Dyson Devices
 
-This is a Home Assistant custom integration for Wi-Fi connected Dyson devices, and is being actively developed. It replaces the Dyson Local and Dyson Cloud integrations by shenxn, which are no longer maintained.
+This is a Home Assistant custom integration for Wi-Fi connected Dyson devices. It replaces the Dyson Local and Dyson Cloud integrations by shenxn, which are no longer maintained.
 
-[![GitHub (Pre-)Release Date](https://img.shields.io/github/release-date-pre/libdyson-wg/ha-dyson)](https://github.com/libdyson-wg/ha-dyson/releases/)
-[![Latest Release](https://badgen.net/github/release/libdyson-wg/ha-dyson)](https://github.com/libdyson-wg/ha-dyson/releases/)
-[![validate](https://badgen.net/github/checks/libdyson-wg/ha-dyson/main/validate)](https://github.com/libdyson-wg/ha-dyson/actions/workflows/hassfest.yaml)
-[![HACS Action](https://badgen.net/github/checks/libdyson-wg/ha-dyson/main/HACS%20Action)](https://github.com/libdyson-wg/ha-dyson/actions/workflows/hacs.yaml)
-[![Latest Commit](https://badgen.net/github/last-commit/libdyson-wg/ha-dyson/main)](https://github.com/libdyson-wg/ha-dyson/commit/HEAD)
+> **About this fork:** [libdyson-wg/ha-dyson](https://github.com/libdyson-wg/ha-dyson) is no longer actively maintained. This repository continues it, collecting bug fixes and Home Assistant compatibility updates (many contributed as pull requests upstream; see [CHANGELOG.md](CHANGELOG.md) for credits). It uses the same `dyson_local` domain, so it replaces the upstream integration in place: remove the upstream repository from HACS, add this one as a custom repository, and your existing devices keep working.
+
+[![GitHub (Pre-)Release Date](https://img.shields.io/github/release-date-pre/ryanbyte1701/dyson-hacs)](https://github.com/ryanbyte1701/dyson-hacs/releases/)
+[![Latest Release](https://badgen.net/github/release/ryanbyte1701/dyson-hacs)](https://github.com/ryanbyte1701/dyson-hacs/releases/)
+[![validate](https://badgen.net/github/checks/ryanbyte1701/dyson-hacs/main/validate)](https://github.com/ryanbyte1701/dyson-hacs/actions/workflows/hassfest.yaml)
+[![HACS Action](https://badgen.net/github/checks/ryanbyte1701/dyson-hacs/main/HACS%20Action)](https://github.com/ryanbyte1701/dyson-hacs/actions/workflows/hacs.yaml)
+[![Latest Commit](https://badgen.net/github/last-commit/ryanbyte1701/dyson-hacs/main)](https://github.com/ryanbyte1701/dyson-hacs/commit/HEAD)
 
 ## Troubleshooting
 
@@ -23,7 +25,7 @@ Dyson fans run an MQTT Broker which this integration connects to as a client. Th
 
 ## Installation
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=libdyson-wg&repository=ha-dyson&category=integration)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ryanbyte1701&repository=dyson-hacs&category=integration)
 
 You can also install manually by copying the `custom_components` from this repository into your Home Assistant installation.
 
@@ -57,7 +59,7 @@ MyDyson mobile apps use an HTTP-based API, which is also used by the MyDyson par
 
 Once you have installed the integration, navigate to `Settings > Devices` tab, press `Add integration` on the bottom right and search for `Dyson`.
 
-[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ha-dyson)
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=dyson_local)
 
 ### Setup using device Wi-Fi information
 
@@ -99,7 +101,7 @@ This is less proven, but it is possible to switch over with zero impact to your 
 
 1. Remove the ha-dyson and ha-dyson-cloud custom repositories from HACS
    - _Without_ removing the integrations themselves
-2. Install the new [ha-dyson](https://github.com/libdyson-wg/ha-dyson)
+2. Install the new [ha-dyson](https://github.com/ryanbyte1701/dyson-hacs)
    - If you installed this as a Custom Repository, update the ha-dyson repository using the HACS updater
 
 #### Proven some-reconfiguration migration
@@ -109,7 +111,7 @@ This is proven to work without any side effects. If you used the default IDs for
 1. Remove the Dyson Local and Dyson Cloud _integrations_ from your /config/integrations page.
 1. Remove the Dyson Local and Dyson Cloud _integrations_ from your /hacs/integrations page.
 1. Remove the dyson-ha and dyson-ha-cloud custom repositories from HACS
-1. Add the new [dyson-ha](https://github.com/libdyson-wg/ha-dyson)
+1. Add the new [dyson-ha](https://github.com/ryanbyte1701/dyson-hacs)
    - If you installed this as a Custom Repository, update the ha-dyson repository using the HACS updater
 
 ## Testing
