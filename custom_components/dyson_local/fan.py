@@ -113,6 +113,21 @@ class DysonFanEntity(DysonEntity, FanEntity):
         return self._device.is_on
 
     @property
+    def icon(self) -> Optional[str]:
+        """Return an icon that shows the power state and preset mode.
+
+        Done here rather than in icons.json so the preset mode values stay
+        "Auto" and "Normal", which existing automations rely on.
+        """
+        if getattr(self, "_attr_icon", None):
+            return self._attr_icon
+        if not self.is_on:
+            return "mdi:fan-off"
+        if self.preset_mode == PRESET_MODE_AUTO:
+            return "mdi:fan-auto"
+        return "mdi:fan"
+
+    @property
     def speed(self) -> None:
         """Return None for compatibility with pre-preset_mode state."""
         return None
