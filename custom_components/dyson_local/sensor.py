@@ -20,11 +20,22 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     CONF_NAME,
     PERCENTAGE,
-    UnitOfDensity,
-    UnitOfRatio,
     UnitOfTemperature,
     UnitOfTime,
 )
+
+try:  # Home Assistant 2026.7+
+    from homeassistant.const import UnitOfDensity, UnitOfRatio
+
+    UNIT_UG_PER_M3 = UnitOfDensity.MICROGRAMS_PER_CUBIC_METER
+    UNIT_MG_PER_M3 = UnitOfDensity.MILLIGRAMS_PER_CUBIC_METER
+    UNIT_PPM = UnitOfRatio.PARTS_PER_MILLION
+except ImportError:  # Older cores: the deprecated constants are the only option
+    from homeassistant.const import (
+        CONCENTRATION_MICROGRAMS_PER_CUBIC_METER as UNIT_UG_PER_M3,
+        CONCENTRATION_MILLIGRAMS_PER_CUBIC_METER as UNIT_MG_PER_M3,
+        CONCENTRATION_PARTS_PER_MILLION as UNIT_PPM,
+    )
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
@@ -290,7 +301,7 @@ class DysonPM25Sensor(DysonSensorEnvironmental):
     _SENSOR_TYPE = "pm25"
     _SENSOR_NAME = "PM 2.5"
     _attr_device_class = SensorDeviceClass.PM25
-    _attr_native_unit_of_measurement = UnitOfDensity.MICROGRAMS_PER_CUBIC_METER
+    _attr_native_unit_of_measurement = UNIT_UG_PER_M3
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
@@ -312,7 +323,7 @@ class DysonPM10Sensor(DysonSensorEnvironmental):
     _SENSOR_TYPE = "pm10"
     _SENSOR_NAME = "PM 10"
     _attr_device_class = SensorDeviceClass.PM10
-    _attr_native_unit_of_measurement = UnitOfDensity.MICROGRAMS_PER_CUBIC_METER
+    _attr_native_unit_of_measurement = UNIT_UG_PER_M3
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
@@ -396,7 +407,7 @@ class DysonHCHOSensor(DysonSensorEnvironmental):
     _SENSOR_TYPE = "hcho-mg"
     _SENSOR_NAME = "HCHO"
 
-    _attr_native_unit_of_measurement = UnitOfDensity.MILLIGRAMS_PER_CUBIC_METER
+    _attr_native_unit_of_measurement = UNIT_MG_PER_M3
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
@@ -419,7 +430,7 @@ class DysonCarbonDioxideSensor(DysonSensorEnvironmental):
     _SENSOR_NAME = "Carbon Dioxide"
 
     _attr_device_class = SensorDeviceClass.CO2
-    _attr_native_unit_of_measurement = UnitOfRatio.PARTS_PER_MILLION
+    _attr_native_unit_of_measurement = UNIT_PPM
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
