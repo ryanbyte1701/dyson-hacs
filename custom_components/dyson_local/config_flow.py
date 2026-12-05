@@ -51,7 +51,7 @@ from homeassistant.const import CONF_HOST, CONF_NAME, CONF_EMAIL, CONF_PASSWORD,
 from homeassistant.exceptions import HomeAssistantError
 
 from . import get_device
-from .const import CONF_CREDENTIAL, CONF_DEVICE_TYPE, CONF_SERIAL, DEVICE_TYPE_HUSHJET, DOMAIN
+from .const import CONF_CREDENTIAL, CONF_DEVICE_TYPE, CONF_SERIAL, DEVICE_TYPE_COOL_CF1, DEVICE_TYPE_HUSHJET, DOMAIN
 
 from .cloud.const import CONF_REGION, CONF_AUTH
 
@@ -61,6 +61,7 @@ _LOGGER = logging.getLogger(__name__)
 DEVICE_TYPE_NAMES = {
     **_UPSTREAM_DEVICE_TYPE_NAMES,
     DEVICE_TYPE_HUSHJET: "HushJet Purifier Compact (HJ10)",
+    DEVICE_TYPE_COOL_CF1: "Cool CF1",
 }
 
 DISCOVERY_TIMEOUT = 10
@@ -157,6 +158,10 @@ CLOUD_PRODUCT_TYPE_TO_DEVICE_TYPE = {
     "897": DEVICE_TYPE_HUSHJET,
     "HJ10": DEVICE_TYPE_HUSHJET,
     "M4P": DEVICE_TYPE_HUSHJET,
+
+    # Cool CF1 desk fan
+    "739": DEVICE_TYPE_COOL_CF1,
+    "CF1": DEVICE_TYPE_COOL_CF1,
 }
 
 

@@ -38,3 +38,17 @@ def test_oscillation_switch_uses_fallback_sweep():
     device.enable_oscillation.assert_called_once_with(135, 225)
     entity.turn_off()
     device.disable_oscillation.assert_called_once_with()
+
+
+def test_cool_cf1_is_created_locally():
+    from libdyson import DysonPureCool
+
+    from custom_components.dyson_local import get_device
+    from custom_components.dyson_local.fan import DysonCoolCF1Entity, FanEntityFeature
+
+    device = get_device("SERIAL", "credential", "739")
+    assert isinstance(device, DysonPureCool)
+    assert device.device_type == "739"
+    entity = DysonCoolCF1Entity(device, "Desk fan")
+    assert not entity.supported_features & FanEntityFeature.DIRECTION
+    assert entity.supported_features & FanEntityFeature.OSCILLATE

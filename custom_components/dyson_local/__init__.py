@@ -22,6 +22,7 @@ from .const import (
     DATA_COORDINATORS,
     DATA_DEVICES,
     DATA_DISCOVERY,
+    DEVICE_TYPE_COOL_CF1,
     DEVICE_TYPE_HUSHJET,
     DOMAIN,
 )
@@ -61,6 +62,7 @@ _libdyson_account.DYSON_API_HEADERS["User-Agent"] = "okhttp/4.12.0"
 # Device types not yet in libdyson-neon, mapped to compatible device classes.
 _UNSUPPORTED_DEVICE_TYPE_MAP = {
     DEVICE_TYPE_HUSHJET: DysonPureCool,
+    DEVICE_TYPE_COOL_CF1: DysonPureCool,
 }
 
 
@@ -500,6 +502,10 @@ def _async_get_platforms(device: DysonDevice) -> List[str]:
         platforms.extend(["binary_sensor", "climate"])
     if isinstance(device, DysonPurifierHumidifyCool):
         platforms.append("humidifier")
+    if getattr(device, "device_type", None) == DEVICE_TYPE_COOL_CF1:
+        # No filter. Probing the filter properties below would raise, because
+        # libdyson-neon 1.6.0 does int() on the missing cflr/hflr fields.
+        return platforms
     if hasattr(device, "filter_life") or hasattr(device, "carbon_filter_life") or hasattr(device, "hepa_filter_life"):
         platforms.append("button")
     return platforms
@@ -565,6 +571,7 @@ class DysonEntity(Entity):
         # Friendly model names for device types not yet in libdyson-neon
         model_names = {
             DEVICE_TYPE_HUSHJET: "HushJet Purifier Compact (HJ10)",
+            DEVICE_TYPE_COOL_CF1: "Cool CF1",
         }
         model = model_names.get(
             self._device.device_type, self._device.device_type

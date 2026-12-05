@@ -37,6 +37,8 @@ def _info(product_type, variant=None, version="", device_type="LIB"):
         # HushJet Purifier Compact (not in libdyson-neon yet)
         ("897", None, "897"),
         ("HJ10", None, "897"),
+        # Cool CF1 desk fan (not in libdyson-neon yet)
+        ("739", None, "739"),
     ],
 )
 def test_resolve_device_type(product_type, variant, expected):

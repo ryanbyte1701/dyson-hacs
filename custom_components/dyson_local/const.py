@@ -13,3 +13,4 @@ DATA_COORDINATORS = "coordinators"
 # Device types not yet supported by libdyson-neon.
 # These are handled locally until upstream adds support.
 DEVICE_TYPE_HUSHJET = "897"
+DEVICE_TYPE_COOL_CF1 = "739"  # Cool CF1 desk fan: no sensors, no filter

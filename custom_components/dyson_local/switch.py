@@ -12,7 +12,7 @@ from homeassistant.helpers.entity import EntityCategory
 
 from . import DysonEntity
 from .fan import DysonFanEntity
-from .const import DATA_DEVICES, DEVICE_TYPE_HUSHJET, DOMAIN
+from .const import DATA_DEVICES, DEVICE_TYPE_COOL_CF1, DEVICE_TYPE_HUSHJET, DOMAIN
 
 
 async def async_setup_entry(
@@ -23,9 +23,11 @@ async def async_setup_entry(
     name = config_entry.data[CONF_NAME]
     entities = [
         DysonNightModeSwitchEntity(device, name),
-        DysonContinuousMonitoringSwitchEntity(device, name),
         DysonAutoModeSwitchEntity(device, name),
     ]
+    if getattr(device, "device_type", None) != DEVICE_TYPE_COOL_CF1:
+        # Continuous monitoring keeps air quality sensors running; CF1 has none
+        entities.append(DysonContinuousMonitoringSwitchEntity(device, name))
     if not isinstance(device, DysonBigQuiet) and (
         getattr(device, "device_type", None) != DEVICE_TYPE_HUSHJET
     ):

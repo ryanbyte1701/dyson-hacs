@@ -12,7 +12,7 @@ from libdyson import (
     DysonBigQuiet,
 )
 
-from .const import DEVICE_TYPE_HUSHJET
+from .const import DEVICE_TYPE_COOL_CF1, DEVICE_TYPE_HUSHJET
 
 from libdyson.const import MessageType
 from libdyson.dyson_device import DysonFanDevice
@@ -59,6 +59,9 @@ async def async_setup_entry(
     name = config_entry.data[CONF_NAME]
     if isinstance(device, Dyson360Eye) or isinstance(device, Dyson360Heurist) or isinstance(device, Dyson360VisNav):
         entities = [DysonBatterySensor(device, name)]
+    elif getattr(device, "device_type", None) == DEVICE_TYPE_COOL_CF1:
+        # The Cool CF1 desk fan has no air quality sensors and no filter
+        entities = []
     else:
         coordinator = hass.data[DOMAIN][DATA_COORDINATORS][config_entry.entry_id]
         is_hushjet = getattr(device, "device_type", None) == DEVICE_TYPE_HUSHJET

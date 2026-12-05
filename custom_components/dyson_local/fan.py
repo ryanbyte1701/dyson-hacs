@@ -6,7 +6,7 @@ from typing import Any, Callable, List, Mapping, Optional
 
 from libdyson import DysonPureCool, DysonPureCoolLink, MessageType
 
-from .const import DEVICE_TYPE_HUSHJET
+from .const import DEVICE_TYPE_COOL_CF1, DEVICE_TYPE_HUSHJET
 import voluptuous as vol
 
 from homeassistant.components.fan import (
@@ -84,6 +84,8 @@ async def async_setup_entry(
     elif isinstance(device, DysonPureCool):
         if device.device_type == DEVICE_TYPE_HUSHJET:
             entity = DysonHushJetEntity(device, name)
+        elif device.device_type == DEVICE_TYPE_COOL_CF1:
+            entity = DysonCoolCF1Entity(device, name)
         else:
             entity = DysonPureCoolEntity(device, name)
     else:  # DysonPurifierHumidifyCool
@@ -300,6 +302,20 @@ class DysonPureCoolEntity(DysonFanEntity):
             self.name,
         )
         self._device.enable_oscillation(angle_low, angle_high)
+
+
+class DysonCoolCF1Entity(DysonPureCoolEntity):
+    """Dyson Cool CF1 desk fan: Pure Cool controls without airflow direction."""
+
+    @property
+    def supported_features(self) -> int:
+        """Flag supported features."""
+        return COMMON_FEATURES
+
+    @property
+    def current_direction(self) -> None:
+        """The CF1 does not report airflow direction."""
+        return None
 
 
 class DysonHushJetEntity(DysonFanEntity):
