@@ -5,3 +5,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  # Watches requirements.txt (a mirror of manifest.json "requirements") so
+  # libdyson-neon releases and advisories show up as PRs and alerts.
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
