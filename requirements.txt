@@ -1,0 +1,4 @@
+# Runtime requirement of the integration, mirrored from
+# custom_components/dyson_local/manifest.json so Dependabot can raise
+# security alerts and update PRs for it. Keep both in sync (a test checks).
+libdyson-neon==1.6.0
