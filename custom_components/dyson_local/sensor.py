@@ -152,6 +152,11 @@ class DysonSensorEnvironmental(CoordinatorEntity, DysonSensor):
         CoordinatorEntity.__init__(self, coordinator)
         DysonSensor.__init__(self, device, name)
 
+    @property
+    def available(self) -> bool:
+        """Require both the connection and the coordinator to be available."""
+        return self._device.is_connected and super().available
+
 
 class DysonBatterySensor(DysonSensor):
     """Dyson battery sensor."""
@@ -262,7 +267,7 @@ class DysonNextDeepCleanSensor(DysonSensor):
     @property
     def available(self) -> bool:
         """Return available only if device not in off, init or failed states."""
-        return isinstance(self._device.time_until_next_clean, (int, float))
+        return super().available and isinstance(self._device.time_until_next_clean, (int, float))
 
 class DysonHumiditySensor(DysonSensorEnvironmental):
     """Dyson humidity sensor."""
@@ -283,7 +288,7 @@ class DysonHumiditySensor(DysonSensorEnvironmental):
     @property
     def available(self) -> bool:
         """Return available only if device not in off, init or failed states."""
-        return isinstance(self._device.humidity, (int, float))
+        return super().available and isinstance(self._device.humidity, (int, float))
 
 
 class DysonTemperatureSensor(DysonSensorEnvironmental):
@@ -309,7 +314,7 @@ class DysonTemperatureSensor(DysonSensorEnvironmental):
     @property
     def available(self) -> bool:
         """Return available only if device not in off, init or failed states."""
-        return isinstance(self._device.temperature, (int, float))
+        return super().available and isinstance(self._device.temperature, (int, float))
 
 
 class DysonPM25Sensor(DysonSensorEnvironmental):
@@ -331,7 +336,7 @@ class DysonPM25Sensor(DysonSensorEnvironmental):
     @property
     def available(self) -> bool:
         """Return available only if device not in off, init or failed states."""
-        return isinstance(self._device.particulate_matter_2_5, (int, float))
+        return super().available and isinstance(self._device.particulate_matter_2_5, (int, float))
 
 
 class DysonPM10Sensor(DysonSensorEnvironmental):
@@ -353,7 +358,7 @@ class DysonPM10Sensor(DysonSensorEnvironmental):
     @property
     def available(self) -> bool:
         """Return available only if device not in off, init or failed states."""
-        return isinstance(self._device.particulate_matter_10, (int, float))
+        return super().available and isinstance(self._device.particulate_matter_10, (int, float))
 
 
 class DysonParticulatesSensor(DysonSensorEnvironmental):
@@ -373,7 +378,7 @@ class DysonParticulatesSensor(DysonSensorEnvironmental):
     @property
     def available(self) -> bool:
         """Return available only if device not in off, init or failed states."""
-        return isinstance(self._device.particulates, (int, float))
+        return super().available and isinstance(self._device.particulates, (int, float))
 
 
 class DysonVOCSensor(DysonSensorEnvironmental):
@@ -394,7 +399,7 @@ class DysonVOCSensor(DysonSensorEnvironmental):
     @property
     def available(self) -> bool:
         """Return available only if device not in off, init or failed states."""
-        return isinstance(self._device.volatile_organic_compounds, (int, float))
+        return super().available and isinstance(self._device.volatile_organic_compounds, (int, float))
 
 
 class DysonNO2Sensor(DysonSensorEnvironmental):
@@ -415,7 +420,7 @@ class DysonNO2Sensor(DysonSensorEnvironmental):
     @property
     def available(self) -> bool:
         """Return available only if device not in off, init or failed states."""
-        return isinstance(self._device.nitrogen_dioxide, (int, float))
+        return super().available and isinstance(self._device.nitrogen_dioxide, (int, float))
 
 
 class DysonHCHOSensor(DysonSensorEnvironmental):
@@ -437,7 +442,7 @@ class DysonHCHOSensor(DysonSensorEnvironmental):
     @property
     def available(self) -> bool:
         """Return available only if device not in off, init or failed states."""
-        return isinstance(self._device.formaldehyde, (int, float))
+        return super().available and isinstance(self._device.formaldehyde, (int, float))
 
 
 class DysonCarbonDioxideSensor(DysonSensorEnvironmental):
@@ -460,4 +465,4 @@ class DysonCarbonDioxideSensor(DysonSensorEnvironmental):
     @property
     def available(self) -> bool:
         """Return available only if device not in off, init or failed states."""
-        return isinstance(self._device.carbon_dioxide, (int, float))
+        return super().available and isinstance(self._device.carbon_dioxide, (int, float))

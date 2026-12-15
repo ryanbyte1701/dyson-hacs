@@ -14,3 +14,5 @@ DATA_COORDINATORS = "coordinators"
 # These are handled locally until upstream adds support.
 DEVICE_TYPE_HUSHJET = "897"
 DEVICE_TYPE_COOL_CF1 = "739"  # Cool CF1 desk fan: no sensors, no filter
+DATA_CONNECTIONS = "connections"
+DATA_RECONNECT_REFRESH = "reconnect_refresh"
