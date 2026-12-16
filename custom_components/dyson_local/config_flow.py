@@ -4,6 +4,7 @@ import ipaddress
 import logging
 import re
 import threading
+from ipaddress import ip_address
 from typing import Optional
 
 from libdyson import DEVICE_TYPE_NAMES as _UPSTREAM_DEVICE_TYPE_NAMES
@@ -214,6 +215,44 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def __init__(self):
         """Initialize the config flow."""
         self._device_info = None
+
+    async def async_step_reconfigure(self, user_input: Optional[dict] = None):
+        """Change the address of an existing device without replacing its entry."""
+        entry = self._get_reconfigure_entry()
+        if CONF_SERIAL not in entry.data:
+            return self.async_abort(reason="not_a_device")
+        self.context["title_placeholders"] = {
+            CONF_NAME: entry.title,
+            CONF_SERIAL: entry.data[CONF_SERIAL],
+        }
+
+        errors = {}
+        if user_input is not None:
+            host = user_input.get(CONF_HOST, "").strip() or None
+            try:
+                if host and host != entry.data.get(CONF_HOST):
+                    ip_address(host)
+            except ValueError:
+                errors["base"] = "invalid_host"
+            else:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_HOST: host}
+                )
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        CONF_HOST,
+                        default=(user_input or {}).get(
+                            CONF_HOST, entry.data.get(CONF_HOST) or ""
+                        ),
+                    ): str
+                }
+            ),
+            errors=errors,
+        )
 
     async def async_step_user(self, info: Optional[dict] = None):
         """Handle step initialized by user."""
