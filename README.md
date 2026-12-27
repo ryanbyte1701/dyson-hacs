@@ -28,12 +28,17 @@ connection fails. After an established connection recovers, it requests fresh
 state and environmental data. These retries cannot repair a device's MQTT
 broker if it stops accepting connections.
 
-Discovery listens for address updates and reconnects when an address changes.
-It still requires the device's mDNS advertisements to reach Home Assistant.
+The integration remembers the address of the last successful connection and
+connects there first on the next start. If discovery announces a different
+address, it is only used once the current address has stopped answering for
+30 seconds, and a warning is logged. This stops another device on your network
+from taking over the connection (and receiving the device's local credential)
+just by announcing the Dyson's serial number. Discovery still needs the
+device's mDNS advertisements to reach Home Assistant.
 
 If discovery cannot find an existing device, open its integration entry's
 menu under **Settings > Devices & services > Dyson** and select **Reconfigure**
-to enter its IP address. Reserve the address on your router so it
+to enter its IP address or hostname. Reserve the address on your router so it
 does not change. Clear the address to return to automatic discovery. The
 existing device and entities are preserved.
 

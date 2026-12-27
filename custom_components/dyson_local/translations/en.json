@@ -4,7 +4,7 @@
     "step": {
       "reconfigure": {
         "title": "Change device address",
-        "description": "Set a fixed IP address, or leave it blank to use discovery. Reserve the IP address on your router to prevent it changing.",
+        "description": "Set a fixed IP address or hostname, or leave it blank to use discovery. Reserve the address on your router so it doesn't change.",
         "data": {
           "host": "Device IP address"
         }
@@ -79,7 +79,8 @@
     },
     "abort": {
       "already_configured": "Device already configured",
-      "not_a_device": "Only Dyson device entries have a device address."
+      "not_a_device": "Only Dyson device entries have a device address.",
+      "reconfigure_successful": "The device address was updated."
     }
   }
 }

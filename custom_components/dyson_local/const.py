@@ -5,6 +5,8 @@ DOMAIN = "dyson_local"
 CONF_SERIAL = "serial"
 CONF_CREDENTIAL = "credential"
 CONF_DEVICE_TYPE = "device_type"
+# Address of the last successful connection for a discovery-based entry.
+CONF_LAST_HOST = "last_host"
 
 DATA_DEVICES = "devices"
 DATA_DISCOVERY = "discovery"

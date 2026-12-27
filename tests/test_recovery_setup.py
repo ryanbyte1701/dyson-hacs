@@ -13,44 +13,17 @@ import pytest
 
 
 @pytest.mark.parametrize(
-    ("submitted", "expected"), [(" 192.0.2.10 ", "192.0.2.10"), ("", None)]
+    ("submitted", "expected"),
+    [(" 192.0.2.10 ", "192.0.2.10"), ("dyson-fan", "dyson-fan"), ("", None)],
 )
-def test_reconfigure_preserves_entry_and_changes_host(monkeypatch, submitted, expected):
-    pytest.importorskip("libdyson")
-    pytest.importorskip("voluptuous")
+def test_reconfigure_preserves_entry_and_changes_host(submitted, expected):
+    from custom_components.dyson_local import config_flow as flow_module
 
-    def module(name, **attributes):
-        result = ModuleType(name)
-        result.__dict__.update(attributes)
-        monkeypatch.setitem(sys.modules, name, result)
-        return result
-
-    class ConfigFlow:
-        def __init_subclass__(cls, **kwargs):
-            super().__init_subclass__()
-
-    config_entries = module(
-        "homeassistant.config_entries", ConfigFlow=ConfigFlow, CONN_CLASS_LOCAL_PUSH="local"
-    )
-    module("homeassistant", config_entries=config_entries)
-    module("homeassistant.components")
-    module("homeassistant.components.zeroconf", async_get_instance=AsyncMock())
-    module(
-        "homeassistant.const",
-        CONF_HOST="host", CONF_NAME="name", CONF_EMAIL="email",
-        CONF_PASSWORD="password", CONF_USERNAME="username",
-    )
-    module("homeassistant.exceptions", HomeAssistantError=type("HAError", (Exception,), {}))
-
-    path = Path(__file__).parents[1] / "custom_components" / "dyson_local"
-    module("dyson_flow_test", __path__=[str(path)])
-    module("dyson_flow_test.cloud", __path__=[str(path / "cloud")])
-    flow_module = importlib.import_module("dyson_flow_test.config_flow")
     flow = flow_module.DysonLocalConfigFlow()
     flow.context = {}
     original = {
         "serial": "serial", "credential": "credential",
-        "device_type": "455", "host": "192.0.2.1",
+        "device_type": "455", "host": "192.0.2.1", "last_host": "192.0.2.7",
     }
     entry = SimpleNamespace(title="Test Dyson", data=original.copy())
     flow._get_reconfigure_entry = Mock(return_value=entry)
@@ -60,22 +33,17 @@ def test_reconfigure_preserves_entry_and_changes_host(monkeypatch, submitted, ex
     form = asyncio.run(flow.async_step_reconfigure())
     assert form["data_schema"]({}) == {"host": "192.0.2.1"}
     assert flow.context["title_placeholders"] == {"name": "Test Dyson", "serial": "serial"}
-    invalid = asyncio.run(flow.async_step_reconfigure({"host": "192.0.2.999"}))
-    assert invalid["errors"] == {"base": "invalid_host"}
-    assert invalid["data_schema"]({}) == {"host": "192.0.2.999"}
+    for bad in ("192.0.2.1/24", "dyson#fan", "host name"):
+        invalid = asyncio.run(flow.async_step_reconfigure({"host": bad}))
+        assert invalid["errors"] == {"base": "invalid_host"}
+        assert invalid["data_schema"]({}) == {"host": bad}
     flow.async_update_reload_and_abort.assert_not_called()
-    assert asyncio.run(flow.async_step_reconfigure({"host": submitted})) == {"type": "abort"}
-    flow.async_update_reload_and_abort.assert_called_once_with(
-        entry, data_updates={"host": expected}
-    )
-    assert entry.data == original
 
-    flow.async_update_reload_and_abort.reset_mock()
-    entry.data = {**original, "host": "dyson.local"}
-    asyncio.run(flow.async_step_reconfigure({"host": "dyson.local"}))
-    flow.async_update_reload_and_abort.assert_called_once_with(
-        entry, data_updates={"host": "dyson.local"}
-    )
+    assert asyncio.run(flow.async_step_reconfigure({"host": submitted})) == {"type": "abort"}
+    expected_data = {k: v for k, v in original.items() if k != "last_host"}
+    expected_data["host"] = expected
+    flow.async_update_reload_and_abort.assert_called_once_with(entry, data=expected_data)
+    assert entry.data == original
 
     entry.data = {"region": "US"}
     flow.async_abort = Mock(return_value={"reason": "not_a_device"})
@@ -219,6 +187,8 @@ def test_discovery_retry_and_unload(monkeypatch, discovered, is_fan):
         config_entries = SimpleNamespace(
             async_forward_entry_setups=AsyncMock(),
             async_unload_platforms=AsyncMock(return_value=True),
+            async_get_entry=Mock(return_value=entry),
+            async_update_entry=Mock(),
         )
 
         async def executor(func, *args):
@@ -241,7 +211,16 @@ def test_discovery_retry_and_unload(monkeypatch, discovered, is_fan):
                     break
                 await asyncio.sleep(0.01)
             assert device.attempts == 2
-            assert device.hosts == ["192.0.2.1", "192.0.2.1"]
+            # The saved address is tried first; the discovered one only after
+            # the saved one failed to answer.
+            assert device.hosts == ["192.0.2.2", "192.0.2.1"]
+            for _ in range(100):
+                if config_entries.async_update_entry.called:
+                    break
+                await asyncio.sleep(0.01)
+            config_entries.async_update_entry.assert_called_once_with(
+                entry, data={**entry.data, "last_host": "192.0.2.1"}
+            )
             assert config_entries.async_forward_entry_setups.await_count == 1
             await asyncio.to_thread(device.emit, False)
             await asyncio.sleep(0)
@@ -271,7 +250,12 @@ def test_discovery_retry_and_unload(monkeypatch, discovered, is_fan):
                 device.humidity = "OFF"
                 assert not humidity.available
 
+            # A new announced address must not move a working connection.
             discovery._registered[device.serial]("192.0.2.3")
+            await asyncio.sleep(0.05)
+            assert device.attempts == 2 and device.is_connected
+            # Once the current connection drops and stays down, switch.
+            await asyncio.to_thread(device.emit, False)
             for _ in range(100):
                 if device.attempts >= 4 and device.is_connected:
                     break

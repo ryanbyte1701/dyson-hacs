@@ -122,33 +122,103 @@ def test_close_waits_for_inflight_connection():
     asyncio.run(run())
 
 
-def test_new_address_during_successful_connection_is_not_lost():
+def test_new_address_during_connection_is_held_until_current_fails():
+    """An announced address must not take over a working connection.
+
+    Anything on the LAN can announce a Dyson's serial over mDNS, and a
+    connection attempt sends the device's MQTT credential to that address.
+    """
     async def run():
         started = asyncio.Event()
         finish = asyncio.Event()
+        connected = {"value": False}
 
         async def connect(host):
             if host == "192.0.2.1":
                 started.set()
                 await finish.wait()
+            connected["value"] = True
             return True
 
         connect_mock = AsyncMock(side_effect=connect)
         connection = connection_module.DiscoveredConnection(
-            asyncio.get_running_loop(), connect_mock
+            asyncio.get_running_loop(), connect_mock,
+            is_connected=lambda: connected["value"], name="serial",
         )
         connection.discovered("192.0.2.1")
         await started.wait()
         connection.discovered("192.0.2.2")
         await asyncio.sleep(0)
         finish.set()
-        for _ in range(100):
-            if connect_mock.await_count == 2:
-                break
-            await asyncio.sleep(0.01)
+        await asyncio.sleep(0.05)
+        assert [call.args[0] for call in connect_mock.await_args_list] == ["192.0.2.1"]
+
+        # Still held while connected.
+        connection.discovered("192.0.2.2")
+        await asyncio.sleep(0.01)
+        assert connect_mock.await_count == 1
+
+        # The connection drops and does not come back: switch after the wait.
+        connected["value"] = False
+        connection_module.RETRY_INTERVAL, saved = 0.01, connection_module.RETRY_INTERVAL
+        try:
+            connection.connection_lost()
+            for _ in range(100):
+                if connect_mock.await_count == 2:
+                    break
+                await asyncio.sleep(0.01)
+        finally:
+            connection_module.RETRY_INTERVAL = saved
         assert [call.args[0] for call in connect_mock.await_args_list] == [
             "192.0.2.1", "192.0.2.2"
         ]
+        await connection.close()
+
+    asyncio.run(run())
+
+
+def test_dropped_connection_that_recovers_keeps_address():
+    async def run():
+        connected = {"value": True}
+        connect_mock = AsyncMock(return_value=True)
+        connection = connection_module.DiscoveredConnection(
+            asyncio.get_running_loop(), connect_mock,
+            is_connected=lambda: connected["value"],
+        )
+        connection.discovered("192.0.2.1")
+        await asyncio.sleep(0.01)
+        connection.discovered("192.0.2.9")
+        connection_module.RETRY_INTERVAL, saved = 0.01, connection_module.RETRY_INTERVAL
+        try:
+            connection.connection_lost()  # paho reconnects on its own
+            await asyncio.sleep(0.05)
+        finally:
+            connection_module.RETRY_INTERVAL = saved
+        assert [call.args[0] for call in connect_mock.await_args_list] == ["192.0.2.1"]
+        await connection.close()
+
+    asyncio.run(run())
+
+
+def test_failed_saved_address_falls_back_to_discovered():
+    async def run():
+        attempts = []
+
+        async def connect(host):
+            attempts.append(host)
+            await asyncio.sleep(0)
+            return host == "192.0.2.5"
+
+        connection = connection_module.DiscoveredConnection(
+            asyncio.get_running_loop(), connect
+        )
+        connection.discovered("192.0.2.4")  # saved address
+        connection.discovered("192.0.2.5")  # discovery, queued behind it
+        for _ in range(100):
+            if attempts[-1:] == ["192.0.2.5"]:
+                break
+            await asyncio.sleep(0.01)
+        assert attempts == ["192.0.2.4", "192.0.2.5"]
         await connection.close()
 
     asyncio.run(run())

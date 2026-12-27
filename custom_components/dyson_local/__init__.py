@@ -20,6 +20,7 @@ from .discovery import UpdatingDysonDiscovery
 from .const import (
     CONF_CREDENTIAL,
     CONF_DEVICE_TYPE,
+    CONF_LAST_HOST,
     CONF_SERIAL,
     DATA_CONNECTIONS,
     DATA_COORDINATORS,
@@ -247,12 +248,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             device.connect(host)
             _LOGGER.debug("Successfully connected to device %s at %s", device.serial, host)
             
-            # Cache the IP address for this device for future use
+            # Remember the address so the next start (or reload) connects
+            # there first, instead of trusting whatever mDNS announces.
             if is_discovery and host:
                 if "device_ips" not in hass.data[DOMAIN]:
                     hass.data[DOMAIN]["device_ips"] = {}
                 hass.data[DOMAIN]["device_ips"][device.serial] = host
                 _LOGGER.debug("Cached IP %s for device %s", host, device.serial)
+                if entry.data.get(CONF_LAST_HOST) != host:
+                    hass.loop.call_soon_threadsafe(_save_last_host, hass, entry, host)
             
         except DysonException as e:
             if is_discovery:
@@ -301,7 +305,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             return False
 
         hass.data[DOMAIN][DATA_RECONNECT_REFRESH][entry.entry_id] = ReconnectRefresh(
-            hass.loop, device, refresh_after_reconnect
+            hass.loop,
+            device,
+            refresh_after_reconnect,
+            on_disconnect=connection.connection_lost if connection is not None else None,
         )
         
         _LOGGER.debug("setup_entry completed successfully for device %s", device.serial)
@@ -322,7 +329,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async def connect_discovered(host):
             return await hass.async_add_executor_job(setup_entry, host)
 
-        connection = DiscoveredConnection(hass.loop, connect_discovered)
+        connection = DiscoveredConnection(
+            hass.loop,
+            connect_discovered,
+            is_connected=lambda: device.is_connected,
+            name=device.serial,
+        )
         hass.data[DOMAIN][DATA_CONNECTIONS][entry.entry_id] = connection
         discovery = hass.data[DOMAIN][DATA_DISCOVERY]
         if discovery is None:
@@ -355,7 +367,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.debug("Discovery count is now: %d", hass.data[DOMAIN]["discovery_count"])
 
         # Register device with discovery service with enhanced handling
-        await _async_register_device_with_discovery(hass, discovery, device, connection)
+        await _async_register_device_with_discovery(
+            hass, discovery, device, connection, entry
+        )
         _LOGGER.debug("Device %s registration with discovery completed", device.serial)
 
     _LOGGER.debug("Successfully completed setup for entry: %s", entry.entry_id)
@@ -677,15 +691,32 @@ class DysonEntity(Entity):
 
 async def _async_register_device_with_discovery(
     hass: HomeAssistant, discovery: UpdatingDysonDiscovery, device: DysonDevice,
-    connection: DiscoveredConnection,
+    connection: DiscoveredConnection, entry: ConfigEntry,
 ) -> None:
-    """Register for discovery and retry a previously cached address."""
+    """Connect to the saved address first, then register for discovery.
+
+    The saved address is tried before any discovered one. A different address
+    from discovery is only used if the saved one does not answer (see
+    DiscoveredConnection).
+    """
+    saved = entry.data.get(CONF_LAST_HOST) or hass.data[DOMAIN].get(
+        "device_ips", {}
+    ).get(device.serial)
+    if saved:
+        _LOGGER.debug("Connecting %s to saved address %s first", device.serial, saved)
+        connection.discovered(saved)
     await hass.async_add_executor_job(
         discovery.register_device, device, connection.discovered
     )
-    with discovery._lock:
-        discovered = device.serial in discovery._discovered
-    if not discovered and not connection.has_address:
-        host = hass.data[DOMAIN].get("device_ips", {}).get(device.serial)
-        if host is not None:
-            connection.discovered(host)
+
+
+@callback
+def _save_last_host(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
+    """Store the address of the last successful connection on the entry."""
+    if hass.config_entries.async_get_entry(entry.entry_id) is None:
+        return
+    if entry.data.get(CONF_LAST_HOST) == host:
+        return
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_LAST_HOST: host}
+    )
