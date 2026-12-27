@@ -1,6 +1,7 @@
 """Dyson climate platform."""
 
 import logging
+import math
 from typing import List, Optional
 
 from .const import DATA_DEVICES, DOMAIN
@@ -23,6 +24,14 @@ from homeassistant.core import Callable, HomeAssistant
 from . import DysonEntity
 
 _LOGGER = logging.getLogger(__name__)
+
+# The device stores its target as tenths of a kelvin ("hmax") and accepts
+# 274.0-310.0 K. Convert with 273.15 so targets set from the Dyson app
+# (e.g. 2932 for 20 °C) read back as whole or half degrees.
+KELVIN_OFFSET = 273.15
+HEAT_TARGET_MIN_K = 274.0
+HEAT_TARGET_MAX_K = 310.0
+TARGET_TEMPERATURE_STEP = 0.5
 
 HVAC_MODES = [HVACMode.OFF, HVACMode.COOL, HVACMode.HEAT]
 FAN_MODES = [FAN_FOCUS, FAN_DIFFUSE]
@@ -95,9 +104,15 @@ class DysonClimateEntity(DysonEntity, ClimateEntity):
         return UnitOfTemperature.CELSIUS
 
     @property
-    def native_target_temperature(self) -> int:
-        """Return the target temperature."""
-        return self._device.heat_target - 273
+    def native_target_temperature(self) -> float:
+        """Return the target temperature, rounded to the 0.5 degree step."""
+        celsius = self._device.heat_target - KELVIN_OFFSET
+        return round(celsius / TARGET_TEMPERATURE_STEP) * TARGET_TEMPERATURE_STEP
+
+    @property
+    def target_temperature_step(self) -> float:
+        """Return the supported step of target temperature."""
+        return TARGET_TEMPERATURE_STEP
 
     @environmental_property
     def _current_temperature_kelvin(self) -> int:
@@ -122,7 +137,7 @@ class DysonClimateEntity(DysonEntity, ClimateEntity):
             return self.native_temperature_unit
 
         @property
-        def target_temperature(self) -> int:
+        def target_temperature(self) -> float:
             """Return the target temperature (pre-2026.11 cores)."""
             return self.native_target_temperature
 
@@ -159,7 +174,17 @@ class DysonClimateEntity(DysonEntity, ClimateEntity):
             target_temp = min(self.max_temp, target_temp)
             target_temp = max(self.min_temp, target_temp)
         _LOGGER.debug("Set %s temperature %s", self.name, target_temp)
-        self._device.set_heat_target(target_temp + 273)
+        # Work in tenths of a kelvin and round half up, so 20.5 °C is 2937
+        # (float maths gives 2936.4999...).
+        tenths = math.floor(target_temp * 10 + KELVIN_OFFSET * 10 + 0.5)
+        tenths = min(HEAT_TARGET_MAX_K * 10, max(HEAT_TARGET_MIN_K * 10, tenths))
+        if self._device.heat_mode_is_on:
+            self._device.set_heat_target(tenths / 10)
+        else:
+            # libdyson's set_heat_target() always sends hmod=HEAT as well, which
+            # flipped the device from Cool to Heat when the slider moved
+            # (upstream issue #133). In Cool mode, only update the target.
+            self._device._set_configuration(hmax=f"{int(tenths):04d}")
 
     def set_hvac_mode(self, hvac_mode: str):
         """Set new hvac mode."""

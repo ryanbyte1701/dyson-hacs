@@ -173,6 +173,7 @@ class DysonFilterLifeSensor(DysonSensor):
     _SENSOR_TYPE = "filter_life"
     _SENSOR_NAME = "Filter Life"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_icon = "mdi:filter-outline"
     _attr_native_unit_of_measurement = UnitOfTime.HOURS
 
@@ -188,6 +189,7 @@ class DysonFilterLifeSensorPercentage(DysonSensor):
     _SENSOR_TYPE = "filter_life_percentage"
     _SENSOR_NAME = "Filter Life Percentage"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_icon = "mdi:filter-outline"
     _attr_native_unit_of_measurement = PERCENTAGE
     _attr_suggested_display_precision = 0
@@ -204,6 +206,7 @@ class DysonCarbonFilterLifeSensor(DysonSensor):
     _SENSOR_TYPE = "carbon_filter_life"
     _SENSOR_NAME = "Carbon Filter Life"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_icon = "mdi:filter-outline"
     _attr_native_unit_of_measurement = PERCENTAGE
 
@@ -219,6 +222,7 @@ class DysonHEPAFilterLifeSensor(DysonSensor):
     _SENSOR_TYPE = "hepa_filter_life"
     _SENSOR_NAME = "HEPA Filter Life"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_icon = "mdi:filter-outline"
     _attr_native_unit_of_measurement = PERCENTAGE
 
@@ -234,6 +238,7 @@ class DysonCombinedFilterLifeSensor(DysonSensor):
     _SENSOR_TYPE = "combined_filter_life"
     _SENSOR_NAME = "Filter Life"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_icon = "mdi:filter-outline"
     _attr_native_unit_of_measurement = PERCENTAGE
 
@@ -249,6 +254,7 @@ class DysonNextDeepCleanSensor(DysonSensor):
     _SENSOR_TYPE = "next_deep_clean"
     _SENSOR_NAME = "Next Deep Clean"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_icon = "mdi:filter-outline"
     _attr_native_unit_of_measurement = UnitOfTime.HOURS
 
