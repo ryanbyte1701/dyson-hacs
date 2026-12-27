@@ -14,6 +14,24 @@
 - Filter life and next deep clean sensors now have a state class, so
   Home Assistant keeps their long-term statistics. (upstream #316)
 
+### Connection recovery (from upstream PR #349 by dfiore1230)
+
+- A discovered device that fails to connect is retried every 30 seconds
+  instead of staying unavailable until Home Assistant restarts.
+- After a dropped connection recovers, the integration asks the device
+  for fresh state and sensor data.
+- Entities show as unavailable while the device is disconnected.
+- New **Reconfigure** option on a device entry to set or clear its IP
+  address without removing the device.
+
+### Address safeguard
+
+- The address of the last successful connection is saved on the entry
+  and tried first on the next start.
+- A different address announced over mDNS no longer takes over a working
+  connection. It is used only after the current address has stopped
+  answering for 30 seconds, and a warning is logged.
+
 ## 1.9.1
 
 Hardening release from a security review of the integration, its

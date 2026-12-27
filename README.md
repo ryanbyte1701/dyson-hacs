@@ -23,6 +23,25 @@ Dyson fans run an MQTT Broker which this integration connects to as a client. Th
 - HP07 Purifier Hot+Cool
 - HP09 Purifier Hot+Cool Formaldehyde
 
+The integration retries a discovered device every 30 seconds if its initial
+connection fails. After an established connection recovers, it requests fresh
+state and environmental data. These retries cannot repair a device's MQTT
+broker if it stops accepting connections.
+
+The integration remembers the address of the last successful connection and
+connects there first on the next start. If discovery announces a different
+address, it is only used once the current address has stopped answering for
+30 seconds, and a warning is logged. This stops another device on your network
+from taking over the connection (and receiving the device's local credential)
+just by announcing the Dyson's serial number. Discovery still needs the
+device's mDNS advertisements to reach Home Assistant.
+
+If discovery cannot find an existing device, open its integration entry's
+menu under **Settings > Devices & services > Dyson** and select **Reconfigure**
+to enter its IP address or hostname. Reserve the address on your router so it
+does not change. Clear the address to return to automatic discovery. The
+existing device and entities are preserved.
+
 ## Installation
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ryanbyte1701&repository=dyson-hacs&category=integration)

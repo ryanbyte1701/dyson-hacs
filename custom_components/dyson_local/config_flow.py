@@ -58,7 +58,7 @@ from homeassistant.helpers.selector import (
 )
 
 from . import get_device
-from .const import CONF_CREDENTIAL, CONF_DEVICE_TYPE, CONF_SERIAL, DEVICE_TYPE_COOL_CF1, DEVICE_TYPE_HUSHJET, DOMAIN
+from .const import CONF_CREDENTIAL, CONF_DEVICE_TYPE, CONF_LAST_HOST, CONF_SERIAL, DEVICE_TYPE_COOL_CF1, DEVICE_TYPE_HUSHJET, DOMAIN
 
 from .cloud.const import CONF_REGION, CONF_AUTH
 
@@ -214,6 +214,46 @@ class DysonLocalConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def __init__(self):
         """Initialize the config flow."""
         self._device_info = None
+
+    async def async_step_reconfigure(self, user_input: Optional[dict] = None):
+        """Change the address of an existing device without replacing its entry."""
+        entry = self._get_reconfigure_entry()
+        if CONF_SERIAL not in entry.data:
+            return self.async_abort(reason="not_a_device")
+        self.context["title_placeholders"] = {
+            CONF_NAME: entry.title,
+            CONF_SERIAL: entry.data[CONF_SERIAL],
+        }
+
+        errors = {}
+        if user_input is not None:
+            host = user_input.get(CONF_HOST, "").strip() or None
+            if host and not is_valid_host(host):
+                errors["base"] = "invalid_host"
+            else:
+                # A fixed address replaces discovery. Clearing it goes back to
+                # discovery, starting from scratch rather than from the last
+                # address discovery used.
+                data = {
+                    k: v for k, v in entry.data.items() if k != CONF_LAST_HOST
+                }
+                data[CONF_HOST] = host
+                return self.async_update_reload_and_abort(entry, data=data)
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        CONF_HOST,
+                        default=(user_input or {}).get(
+                            CONF_HOST, entry.data.get(CONF_HOST) or ""
+                        ),
+                    ): str
+                }
+            ),
+            errors=errors,
+        )
 
     async def async_step_user(self, info: Optional[dict] = None):
         """Handle step initialized by user."""
