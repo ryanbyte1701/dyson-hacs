@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Fixes
+
+- Heater target temperatures read 0.15 °C high (20.2 instead of 20.0)
+  because kelvin was converted with 273 instead of 273.15. Targets now
+  read back in 0.5 °C steps and are written the way the Dyson app writes
+  them. (upstream #39)
+- Moving the temperature slider while a Hot+Cool was in Cool mode
+  switched it to Heat. In Cool mode only the target is updated now.
+  (upstream #133)
+- Filter life and next deep clean sensors now have a state class, so
+  Home Assistant keeps their long-term statistics. (upstream #316)
+
 ### Connection recovery (from upstream PR #349 by dfiore1230)
 
 - A discovered device that fails to connect is retried every 30 seconds
